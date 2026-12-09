@@ -1,0 +1,42 @@
+services:
+  argosbx-xray:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: argosbx-xray-docker:latest
+    container_name: argosbx-xray-docker
+    restart: unless-stopped
+
+    environment:
+      # Vless-ws-enc 本地监听端口（需与 Cloudflare 隧道回源端口一致）
+      VLESS_PORT: "${VLESS_PORT:-10000}"
+      # Cloudflare 固定隧道绑定的公网域名，例如：vm.example.com
+      CF_DOMAIN: "${CF_DOMAIN:-}"
+      # Cloudflare 固定隧道 Token
+      CF_TOKEN: "${CF_TOKEN:-}"
+      # 可选：固定客户端 UUID；留空则自动生成并持久化到 ./data/uuid
+      UUID: "${UUID:-}"
+      # 可选：WebSocket 路径；留空则使用 /<UUID>-vw
+      WS_PATH: "${WS_PATH:-}"
+      # 可选：客户端连接的 CDN 优选地址；留空则使用 CF_DOMAIN
+      CDN_ADDRESS: "${CDN_ADDRESS:-}"
+      # 可选：客户端 TLS 端口；默认 443
+      CDN_PORT: "${CDN_PORT:-443}"
+      # 可选：手动固定 VLESS Encryption 密钥对（一般留空自动生成）
+      # VLESS_ENCRYPTION_KEY: "${VLESS_ENCRYPTION_KEY:-}"
+      # VLESS_DECRYPTION_KEY: "${VLESS_DECRYPTION_KEY:-}"
+      TZ: "${TZ:-Asia/Shanghai}"
+
+    ports:
+      # 直连端口（仅用固定隧道 CDN 时可以不映射）
+      - "${VLESS_PORT:-10000}:${VLESS_PORT:-10000}"
+
+    volumes:
+      # 持久化 UUID、VLESS Encryption 密钥与 config.json
+      - ./data:/data
+
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
